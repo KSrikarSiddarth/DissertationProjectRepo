@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CT Protocol Management in Radiology — A Practical Primer</title>
+<style>
+  :root{
+    --bg:#fbfaf7; --fg:#1d2126; --muted:#5b6470; --line:#e2e0da; --card:#ffffff;
+    --accent:#0f6e74; --accent-soft:#e3f1f1; --warn:#9a4b00; --warn-soft:#fdf0e1;
+    --code:#f3f1ec;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14171b; --fg:#e6e8eb; --muted:#9aa3ad; --line:#2b3138; --card:#1b1f24;
+      --accent:#5cc4c9; --accent-soft:#163236; --warn:#f0a65a; --warn-soft:#33261a;
+      --code:#22272d;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  .wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;max-width:1240px;margin:0 auto;padding:32px 24px 80px}
+  nav{position:sticky;top:24px;align-self:start;font-size:14px;max-height:calc(100vh - 48px);overflow:auto}
+  nav b{display:block;margin-bottom:8px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+  nav a{display:block;padding:4px 0;color:var(--fg);text-decoration:none;border-left:2px solid transparent;padding-left:10px}
+  nav a:hover{border-left-color:var(--accent);color:var(--accent)}
+  main{max-width:860px}
+  h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+  h2{font-size:24px;margin:56px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+  h3{font-size:18px;margin:28px 0 8px}
+  p{margin:0 0 14px}
+  .lede{font-size:18px;color:var(--muted);margin-bottom:24px}
+  a{color:var(--accent)}
+  table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:14.5px}
+  th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{background:var(--code);font-weight:600}
+  td:first-child{font-weight:600;white-space:nowrap}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+  .key{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:6px;padding:12px 16px;margin:16px 0}
+  .warn{background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:6px;padding:12px 16px;margin:16px 0}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid3 .card h3{margin-top:0}
+  code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.92em}
+  .tree{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;background:var(--code);
+        border-radius:8px;padding:14px 16px;white-space:pre;overflow:auto;line-height:1.5}
+  .glossary dt{font-weight:700;margin-top:12px}
+  .glossary dd{margin:2px 0 0 0;color:var(--fg)}
+  .glossary dd small{color:var(--muted)}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+       padding:1px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-left:6px;vertical-align:middle}
+  ol.refs li{margin-bottom:10px}
+  ol.refs .why{color:var(--muted);font-size:14px;display:block}
+  details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;background:var(--card)}
+  summary{cursor:pointer;font-weight:600}
+  svg text{font-family:inherit}
+  .flow-box{fill:var(--card);stroke:var(--accent);stroke-width:1.5}
+  .flow-text{fill:var(--fg);font-size:13px}
+  .flow-sub{fill:var(--muted);font-size:11px}
+  .flow-arrow{stroke:var(--muted);stroke-width:1.5;fill:none}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none}.grid3{grid-template-columns:1fr}}
+  @media print{nav{display:none}.wrap{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>Contents</b>
+  <a href="#s1">1. What protocol management is</a>
+  <a href="#s2">2. Protocol vs procedure vs sequence</a>
+  <a href="#s3">3. Anatomy of a CT protocol</a>
+  <a href="#s4">4. Vocabulary (glossary)</a>
+  <a href="#s5">5. The protocol lifecycle</a>
+  <a href="#s6">6. Per-order "protocolling"</a>
+  <a href="#s7">7. Manual processes used today</a>
+  <a href="#s8">8. Who requires it (regulation)</a>
+  <a href="#s9">9. Examples from real institutions</a>
+  <a href="#s10">10. Worked example protocol sheet</a>
+  <a href="#s11">11. Self-check questions</a>
+  <a href="#s12">12. References &amp; where to read</a>
+</nav>
+
+<main>
+<h1>CT Protocol Management in Radiology Departments</h1>
+<p class="lede">A practical primer covering the vocabulary, the day-to-day workflow, the manual processes most departments still use, and the standards and published hospital experiences behind them. Scope: <b>Computed Tomography only</b>.</p>
+
+<div class="key"><b>One-sentence definition.</b> CT protocol management is the governed process by which a radiology department <i>creates, approves, documents, deploys to every scanner, monitors, and periodically reviews</i> the set of technical instructions (protocols) used to perform each CT examination, so that every patient gets a diagnostic-quality scan at an appropriate radiation dose, consistently, on any scanner, at any site.</div>
+
+<!-- ============================================================ -->
+<h2 id="s1">1. What protocol management is, and why it exists</h2>
+<p>A modern CT scanner has hundreds of adjustable parameters. A single exam (for example "CT abdomen/pelvis with contrast") involves choices about tube voltage, tube current modulation, pitch, contrast volume and timing, number of phases, reconstruction kernels, slice thicknesses and reformats. If each technologist chose these freely, image quality and patient dose would vary widely. A <b>protocol</b> fixes these choices in advance. <b>Protocol management</b> is everything needed to keep those protocols correct, current and identical where they should be.</p>
+
+<p>Three things pushed protocol management from "good practice" to "required practice":</p>
+<ol>
+  <li><b>Radiation incidents.</b> In 2008–2009, U.S. hospitals reported patients receiving excessive dose during CT brain perfusion scans, traced partly to protocol parameters that had been changed and not understood. The U.S. FDA issued safety notices, and these events drove the NEMA "Dose Check" standard (XR-25) and wider attention to protocol control.</li>
+  <li><b>Dose variation evidence.</b> Large studies showed doses for the same exam type varying by large factors between and within institutions (Smith-Bindman et al., 2009 and 2019), and that much of the variation came from protocol choices rather than patient size.</li>
+  <li><b>Regulation and accreditation.</b> The Joint Commission (USA, 2015), California SB 1237, the EU Basic Safety Standards Directive 2013/59/Euratom, the UK IR(ME)R 2017 and the German Strahlenschutzverordnung all require written protocols, periodic review, or both (details in <a href="#s8">section 8</a>).</li>
+</ol>
+
+<div class="grid3">
+  <div class="card"><h3>Quality</h3>Images must answer the clinical question: right phase, right coverage, right slice thickness and kernel.</div>
+  <div class="card"><h3>Safety</h3>Dose as low as reasonably achievable (ALARA) for the diagnostic task; correct contrast use.</div>
+  <div class="card"><h3>Consistency</h3>Same exam looks the same on every scanner and site, which makes comparison with prior exams reliable.</div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s2">2. Core terms: protocol vs procedure vs sequence (and series, study, exam)</h2>
+<p>These words are used loosely in conversation, and people often mix them up. In a CT department they have distinct meanings, and each one lives in a different IT system.</p>
+
+<table>
+  <tr><th>Term</th><th>What it means in CT</th><th>Where it lives</th><th>Example</th></tr>
+  <tr><td>Procedure</td><td>The <b>orderable, billable exam</b>: what the referring clinician requests and what is scheduled and charged. Defined in the RIS/EHR order catalogue ("chargemaster") and usually tied to a billing code (CPT in the USA, OPS/GOÄ in Germany, etc.).</td><td>EHR / RIS order catalogue</td><td>"CT Abdomen and Pelvis with IV contrast", CPT 74177</td></tr>
+  <tr><td>Protocol</td><td>The <b>technical recipe</b> used to perform the procedure for a given clinical indication: patient prep, contrast plan, acquisition parameters, phases, reconstructions, reformats, and send destinations. <b>One procedure can map to several protocols.</b></td><td>Scanner console (protocol tree), plus the written "cookbook" / SOP</td><td>"Abd/Pel – Routine Portal Venous" vs "Abd/Pel – Renal Stone (low dose, non-contrast)"</td></tr>
+  <tr><td>Sequence</td><td><b>Mainly an MRI term</b> (a "pulse sequence", e.g. T2 FSE). In CT it has two narrower uses: (a) on some vendors' consoles, <i>Sequence</i> means step-and-shoot <b>axial</b> scanning as opposed to <i>Spiral/Helical</i>; (b) loosely, the ordered list of scans inside a protocol. When people say "sequence" about CT they usually mean a scan or phase.</td><td>Scanner console</td><td>"Sequence mode for the head" (axial); "the protocol's sequence is topogram → non-contrast → arterial → venous"</td></tr>
+  <tr><td>Scan / acquisition / phase</td><td>One irradiation event inside a protocol, defined by start/end, timing and technique. In contrast studies scans are named by <b>phase</b>.</td><td>Scanner console</td><td>Topogram (scout); arterial phase; portal venous phase at 70 s</td></tr>
+  <tr><td>Reconstruction (recon)</td><td>Images computed from one acquisition with a specific kernel, slice thickness, interval and FOV. One scan usually produces several recons.</td><td>Scanner console / recon server</td><td>3 mm soft-tissue axial; 1 mm thin for MPR; 2 mm coronal reformat</td></tr>
+  <tr><td>Series</td><td>The <b>DICOM</b> unit: a group of images from one recon or reformat. What the radiologist sees as a stack in PACS.</td><td>PACS</td><td>"Series 4: Ax 3mm Soft Tissue"</td></tr>
+  <tr><td>Study / exam</td><td>The <b>DICOM</b> container for everything from one patient visit for one (or more linked) procedures. Identified by an <b>accession number</b> and Study Instance UID.</td><td>PACS / RIS</td><td>Accession A12345678</td></tr>
+</table>
+
+<h3>How they nest: one order traced end-to-end</h3>
+<div class="tree">ORDER (EHR)       "CT Abdomen Pelvis with contrast" — indication: "RLQ pain, ? appendicitis"
+ └─ PROCEDURE      CT ABD/PEL W CONTRAST  (CPT 74177, RadLex Playbook ID e.g. RPIDxxx)
+     └─ PROTOCOL   "ABD-PEL ROUTINE PV v4.2"   ← chosen by radiologist during protocolling
+         ├─ Scan 1  Topogram AP + Lat            (localizer, very low dose)
+         ├─ Scan 2  Helical, portal venous, 70 s delay after IV contrast
+         │    ├─ Recon A  3 mm axial, soft-tissue kernel     → PACS Series 2
+         │    ├─ Recon B  0.6–1 mm axial thin, for MPR        → 3D / archive
+         │    ├─ Recon C  3 mm coronal reformat                → PACS Series 3
+         │    └─ Recon D  3 mm sagittal reformat               → PACS Series 4
+         └─ Dose report (RDSR / dose screen)                  → PACS / dose monitoring
+STUDY (PACS)       Accession A12345678 — contains Series 1..n</div>
+
+<div class="key"><b>Why the distinction matters in practice.</b> If the radiologist decides the "? appendicitis" patient actually needs a <i>renal mass</i> protocol (non-contrast + nephrographic + excretory phases), the <b>protocol</b> change also changes the <b>procedure</b> (to "without and with contrast", CPT 74178), so the order must be modified in the RIS/EHR. Many manual workflow errors come from the protocol and the procedure drifting apart this way.</div>
+
+<!-- ============================================================ -->
+<h2 id="s3">3. Anatomy of a CT protocol: what a complete protocol specifies</h2>
+<p>The AAPM's practice guideline (MPPG 1.a) and the AAPM reference protocols list the elements a protocol should document. In practice a department "protocol sheet" or cookbook page has these blocks:</p>
+<table>
+  <tr><th>Block</th><th>Typical contents</th></tr>
+  <tr><td>Identity &amp; governance</td><td>Protocol name / code, version, effective date, owner (section radiologist), approvers (radiologist, physicist, lead technologist), scanners it applies to, linked procedures/orders</td></tr>
+  <tr><td>Indications</td><td>Clinical questions this protocol is for, and when to choose a different protocol</td></tr>
+  <tr><td>Patient preparation</td><td>NPO status, oral contrast, renal function (eGFR) checks, IV access gauge, allergy premedication, pregnancy screening, positioning, arms up/down, breath-hold instructions</td></tr>
+  <tr><td>Contrast plan</td><td>Agent and concentration, volume (fixed or weight-based), injection rate, saline flush, timing method (fixed delay / bolus tracking with ROI and trigger HU / test bolus), phase delays</td></tr>
+  <tr><td>Acquisition</td><td>Scan type (helical/axial), coverage (anatomical start/end), kV (or automatic kV selection), tube current modulation settings (reference mAs / noise index / quality reference), rotation time, pitch, collimation, scan direction, ECG gating if cardiac</td></tr>
+  <tr><td>Reconstruction</td><td>For each recon: kernel / filter, iterative or deep-learning recon level, slice thickness and interval, display FOV, window presets</td></tr>
+  <tr><td>Post-processing</td><td>MPR planes, MIP/3D, who creates them (tech, 3D lab, auto)</td></tr>
+  <tr><td>Dose expectations</td><td>Expected CTDIvol / DLP range for a standard-sized patient, local or national diagnostic reference level (DRL), Dose Check notification values</td></tr>
+  <tr><td>Image routing</td><td>Which series go to PACS, which to 3D/AI servers, which are archived only</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s4">4. Vocabulary: terms you will hear in a CT department</h2>
+<p>Grouped by topic. <span class="tag">core</span> marks terms you should know before talking to a radiologist, physicist or technologist.</p>
+
+<h3>4.1 Workflow and governance</h3>
+<dl class="glossary">
+  <dt>Protocolling / protocoling <span class="tag">core</span></dt>
+  <dd>The act of assigning a protocol to a specific patient's order, done by a radiologist (or delegated to a technologist using rules) after reading the indication and history. "Has this case been protocolled?"</dd>
+  <dt>Protocol library / protocol book / "cookbook" <span class="tag">core</span></dt>
+  <dd>The department's master written collection of protocols, kept as a binder, PDFs, Word files, a spreadsheet, an intranet or wiki page, or a dedicated software system.</dd>
+  <dt>Protocol tree</dt>
+  <dd>The hierarchical menu of protocols on a scanner console, usually organised by body region, then adult/paediatric, then exam.</dd>
+  <dt>Master protocol <span class="tag">core</span></dt>
+  <dd>(a) The approved reference version against which every scanner copy is checked; (b) in the UW–Madison approach, a single parameter set per body region from which variants are derived, so that fewer protocols need maintaining.</dd>
+  <dt>Protocol drift <span class="tag">core</span></dt>
+  <dd>Unapproved differences that build up between the master protocol and what is actually on the scanner, caused by local edits, software upgrades, service visits, or "temporary" changes that were never undone.</dd>
+  <dt>Protocol review / protocol committee</dt>
+  <dd>The scheduled (often annual) review of every protocol by a team of radiologist, medical physicist and lead technologist. Required by The Joint Commission in the USA.</dd>
+  <dt>Change request / change log / version</dt>
+  <dd>The formal request to modify a protocol, the record of what changed, why and who approved it, and the version number that results.</dd>
+  <dt>Protocol owner / protocol champion</dt>
+  <dd>The person (often a subspecialty radiologist plus a lead CT technologist) accountable for a group of protocols.</dd>
+  <dt>Standardisation / harmonisation</dt>
+  <dd>Making protocols for the same exam equivalent across scanners, sites and vendors. They will not be parameter-identical, because vendors implement dose modulation differently, but they should give equivalent image quality and dose.</dd>
+  <dt>Standard procedure naming</dt>
+  <dd>Common names and codes for orderables, for example the <b>LOINC/RSNA Radiology Playbook</b> (RPIDs), which helps map local procedure names to protocols and to dose registries.</dd>
+  <dt>Order catalogue / chargemaster</dt>
+  <dd>The list of orderable procedures in the EHR/RIS with billing codes.</dd>
+  <dt>Modality Worklist (MWL) / MPPS</dt>
+  <dd>DICOM services. MWL sends scheduled procedures (patient, accession, requested procedure) to the scanner. MPPS (Modality Performed Procedure Step) reports back what was actually performed.</dd>
+  <dt>Requested Procedure / Scheduled Procedure Step</dt>
+  <dd>DICOM/HL7 terms for the ordered exam and the scheduled piece of work on a modality. Some sites map a "protocol code" into the Scheduled Procedure Step so the scanner auto-selects the protocol.</dd>
+  <dt>Defined Procedure Protocol / Performed Procedure Protocol</dt>
+  <dd>DICOM objects (Protocol Storage, Supplement 121) that let a protocol itself be stored and exchanged in a vendor-neutral format, plus a record of how it was actually executed. Vendor support is still limited.</dd>
+</dl>
+
+<h3>4.2 Radiation dose</h3>
+<dl class="glossary">
+  <dt>CTDI<sub>vol</sub> (volume CT dose index) <span class="tag">core</span></dt>
+  <dd>Scanner-reported output per unit length, measured in standard acrylic phantoms (16 cm head, 32 cm body), in mGy. It describes the scanner's output, not a particular patient's dose. <small>Example: an ACR reference value for an adult routine abdomen is 25 mGy.</small></dd>
+  <dt>DLP (dose-length product) <span class="tag">core</span></dt>
+  <dd>CTDI<sub>vol</sub> × scan length, in mGy·cm. Used for DRLs and to estimate effective dose.</dd>
+  <dt>SSDE (size-specific dose estimate)</dt>
+  <dd>CTDI<sub>vol</sub> corrected for patient size (AAPM Reports 204 and 220), using effective or water-equivalent diameter.</dd>
+  <dt>Effective dose (mSv)</dt>
+  <dd>A population-level risk metric, roughly DLP × k-factor. Not meant for individual patients.</dd>
+  <dt>Diagnostic Reference Level (DRL) <span class="tag">core</span></dt>
+  <dd>A benchmark (usually the 75th percentile of a national dose survey) for a standard exam on a standard-sized patient. Sites whose median dose exceeds it should review the protocol. DRLs are not limits. Germany: published by the BfS; EU: required by 2013/59/Euratom; USA: ACR DIR and ACR–AAPM–SPR practice parameter.</dd>
+  <dt>Achievable dose</dt>
+  <dd>A lower benchmark (about the 50th percentile), suggesting what well-optimised sites reach.</dd>
+  <dt>Dose Check: Notification value / Alert value</dt>
+  <dd>NEMA XR-25 console feature. A <i>notification</i> warns before scanning if planned CTDI<sub>vol</sub>/DLP for a protocol exceeds a set value; an <i>alert</i> warns if accumulated dose in the study would exceed a higher value and requires a reason to proceed. Setting these values is part of protocol management.</dd>
+  <dt>RDSR (Radiation Dose Structured Report)</dt>
+  <dd>DICOM SR object with all dose data per irradiation event. Feeds dose-monitoring software and registries.</dd>
+  <dt>Dose monitoring software / dose registry</dt>
+  <dd>Systems that collect RDSRs and compare them with DRLs (e.g. ACR Dose Index Registry; commercial: Bayer Radimetrics, GE DoseWatch, Philips DoseWise Portal, Siemens teamplay, and others).</dd>
+  <dt>ALARA</dt>
+  <dd>"As Low As Reasonably Achievable." In imaging, read it as "as low as diagnostically acceptable."</dd>
+</dl>
+
+<h3>4.3 Acquisition parameters</h3>
+<dl class="glossary">
+  <dt>Topogram / scout / scanogram / surview / localizer <span class="tag">core</span></dt>
+  <dd>The initial low-dose projection image used to plan the scan range. The name depends on the vendor. Tube current modulation is computed from it, so patient centring matters.</dd>
+  <dt>kV / kVp (tube voltage) <span class="tag">core</span></dt>
+  <dd>Beam energy. Lower kV (80–100) increases iodine contrast and is used in CTA and paediatrics; many scanners offer automatic kV selection.</dd>
+  <dt>mA, mAs, effective mAs</dt>
+  <dd>Tube current; current × rotation time; mAs divided by pitch.</dd>
+  <dt>Tube current modulation (TCM) / Automatic exposure control (AEC) <span class="tag">core</span></dt>
+  <dd>Automatic adjustment of mA to patient size and attenuation. Each vendor's control setting is different: <i>reference mAs / quality reference mAs</i> (Siemens CARE Dose4D), <i>noise index</i> (GE), <i>standard deviation / SD target</i> (Canon SUREExposure), <i>DoseRight index</i> (Philips). This is the main reason protocols cannot simply be copied between vendors.</dd>
+  <dt>Pitch</dt>
+  <dd>Table travel per rotation ÷ total beam collimation. Values above 1 mean faster coverage with gaps in sampling; below 1 means overlap.</dd>
+  <dt>Collimation / detector configuration</dt>
+  <dd>For example 64 × 0.625 mm. Sets the thinnest possible recon and the coverage per rotation.</dd>
+  <dt>Rotation time</dt>
+  <dd>Seconds per gantry rotation (e.g. 0.5 s). Shorter times reduce motion.</dd>
+  <dt>Helical (spiral) vs axial (sequential / "sequence")</dt>
+  <dd>Continuous table motion vs step-and-shoot. Axial is common for heads and prospective ECG-gated cardiac scans.</dd>
+  <dt>ECG gating (prospective / retrospective)</dt>
+  <dd>Synchronising acquisition to the heartbeat for cardiac and aortic root imaging.</dd>
+  <dt>Dual-energy / spectral CT</dt>
+  <dd>Acquisition at two energy spectra (dual-source, kV switching, dual-layer detector, or photon counting) that enables iodine maps, virtual non-contrast and virtual monoenergetic images. Adds more recon options to each protocol.</dd>
+</dl>
+
+<h3>4.4 Contrast and timing</h3>
+<dl class="glossary">
+  <dt>Phase <span class="tag">core</span></dt>
+  <dd>The timing of a scan relative to IV contrast: <i>non-contrast</i>; <i>arterial</i> (early ~15–25 s, late ~35–40 s); <i>pancreatic</i> (~40–45 s); <i>portal venous</i> (~60–75 s); <i>nephrographic</i> (~90–100 s); <i>delayed/excretory</i> (3–15 min). Exact values differ by institution and are a protocol decision.</dd>
+  <dt>Bolus tracking</dt>
+  <dd>Repeated low-dose monitoring scans over an ROI (e.g. the aorta). The scan triggers when enhancement passes a threshold (e.g. 100–150 HU) plus a set delay.</dd>
+  <dt>Test bolus</dt>
+  <dd>A small contrast injection used to measure time-to-peak before the main injection.</dd>
+  <dt>Injection rate / volume / iodine delivery rate</dt>
+  <dd>mL/s and mL of contrast (often weight-based), plus saline chaser. Programmed on the power injector, which in most departments is a separate device configured by hand.</dd>
+  <dt>Oral contrast (positive / neutral)</dt>
+  <dd>Bowel opacification agent (iodinated, or water/neutral agents for CT enterography).</dd>
+  <dt>Split-bolus</dt>
+  <dd>Two contrast injections timed so that one scan captures two phases, which saves dose (e.g. CT urography, trauma).</dd>
+</dl>
+
+<h3>4.5 Reconstruction and display</h3>
+<dl class="glossary">
+  <dt>Kernel / convolution filter <span class="tag">core</span></dt>
+  <dd>The recon algorithm's sharpness setting: soft-tissue/smooth vs bone/lung/sharp. Names are vendor-specific (e.g. Br40 / Bv36 / Bl57, STANDARD / BONE / LUNG, FC08 …).</dd>
+  <dt>Iterative reconstruction (IR) / deep-learning reconstruction (DLR)</dt>
+  <dd>Noise-reducing reconstruction methods that make dose reduction possible, each with strength levels. Introducing them is a common reason to revise protocols.</dd>
+  <dt>Slice thickness vs reconstruction interval (increment)</dt>
+  <dd>The width of each image vs the spacing between image centres. An overlap (interval &lt; thickness) improves MPR.</dd>
+  <dt>SFOV vs DFOV</dt>
+  <dd>Scan field of view (what the detector covers) vs display field of view (the reconstructed area). DFOV sets pixel size.</dd>
+  <dt>MPR / MIP / VR</dt>
+  <dd>Multiplanar reformat (coronal/sagittal/oblique), maximum intensity projection (vessels, lung nodules), volume rendering (3D).</dd>
+  <dt>Window width / level</dt>
+  <dd>Display settings (e.g. soft tissue W400/L40, lung W1500/L-600, bone W2000/L500).</dd>
+  <dt>Hounsfield Unit (HU)</dt>
+  <dd>The CT attenuation scale: water 0, air −1000.</dd>
+</dl>
+
+<h3>4.6 Patient-specific modifiers</h3>
+<dl class="glossary">
+  <dt>Paediatric protocols / size-based (weight- or diameter-based) protocols</dt>
+  <dd>Separate technique charts by age, weight or size, promoted by the Image Gently campaign. Usually the most numerous and highest-risk group of protocols.</dd>
+  <dt>Bariatric protocols</dt>
+  <dd>Higher kV, slower rotation and larger FOV for large patients.</dd>
+  <dt>Pregnancy / implant / metal artefact reduction (MAR)</dt>
+  <dd>Protocol variants or options for special situations.</dd>
+</dl>
+
+<!-- ============================================================ -->
+<h2 id="s5">5. The protocol lifecycle (department level)</h2>
+<p>This is the "management" in protocol management: the loop a protocol goes through from creation to retirement. It follows AAPM MPPG 1.a/1.b, Joint Commission requirements and published hospital experience.</p>
+
+<svg viewBox="0 0 820 300" width="100%" role="img" aria-label="Protocol lifecycle: request, design, approve, build on scanner, verify, train, use and monitor, periodic review, back to request">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"/></marker></defs>
+  <g>
+    <rect class="flow-box" x="10"  y="20" width="180" height="62" rx="8"/><text class="flow-text" x="100" y="46" text-anchor="middle">1. Need / change request</text><text class="flow-sub" x="100" y="66" text-anchor="middle">new scanner, guideline, incident</text>
+    <rect class="flow-box" x="220" y="20" width="180" height="62" rx="8"/><text class="flow-text" x="310" y="46" text-anchor="middle">2. Design / draft</text><text class="flow-sub" x="310" y="66" text-anchor="middle">radiologist + physicist + tech</text>
+    <rect class="flow-box" x="430" y="20" width="180" height="62" rx="8"/><text class="flow-text" x="520" y="46" text-anchor="middle">3. Approve &amp; version</text><text class="flow-sub" x="520" y="66" text-anchor="middle">sign-off, change log</text>
+    <rect class="flow-box" x="630" y="20" width="180" height="62" rx="8"/><text class="flow-text" x="720" y="46" text-anchor="middle">4. Build on each scanner</text><text class="flow-sub" x="720" y="66" text-anchor="middle">console edit, injector, PACS</text>
+    <rect class="flow-box" x="630" y="200" width="180" height="62" rx="8"/><text class="flow-text" x="720" y="226" text-anchor="middle">5. Verify &amp; test</text><text class="flow-sub" x="720" y="246" text-anchor="middle">phantom / first patients, dose</text>
+    <rect class="flow-box" x="430" y="200" width="180" height="62" rx="8"/><text class="flow-text" x="520" y="226" text-anchor="middle">6. Train &amp; communicate</text><text class="flow-sub" x="520" y="246" text-anchor="middle">techs, radiologists, schedulers</text>
+    <rect class="flow-box" x="220" y="200" width="180" height="62" rx="8"/><text class="flow-text" x="310" y="226" text-anchor="middle">7. Use &amp; monitor</text><text class="flow-sub" x="310" y="246" text-anchor="middle">dose vs DRL, IQ feedback, drift</text>
+    <rect class="flow-box" x="10"  y="200" width="180" height="62" rx="8"/><text class="flow-text" x="100" y="226" text-anchor="middle">8. Periodic review</text><text class="flow-sub" x="100" y="246" text-anchor="middle">annual: keep / revise / retire</text>
+    <path class="flow-arrow" marker-end="url(#ah)" d="M190,51 L218,51"/>
+    <path class="flow-arrow" marker-end="url(#ah)" d="M400,51 L428,51"/>
+    <path class="flow-arrow" marker-end="url(#ah)" d="M610,51 L628,51"/>
+    <path class="flow-arrow" marker-end="url(#ah)" d="M720,82 L720,198"/>
+    <path class="flow-arrow" marker-end="url(#ah)" d="M630,231 L612,231"/>
+    <path class="flow-arrow" marker-end="url(#ah)" d="M430,231 L402,231"/>
+    <path class="flow-arrow" marker-end="url(#ah)" d="M220,231 L192,231"/>
+    <path class="flow-arrow" marker-end="url(#ah)" d="M100,200 L100,84"/>
+    <text class="flow-sub" x="108" y="146">feeds next cycle</text>
+  </g>
+</svg>
+
+<table>
+  <tr><th>Stage</th><th>What happens</th><th>Typical owner</th></tr>
+  <tr><td>1. Request</td><td>Triggers include a new scanner or software upgrade, a new guideline, a radiologist's image-quality complaint, a dose outlier, an incident, or new clinical demand (e.g. a new oncology trial needing specific phases).</td><td>Anyone; logged by lead tech</td></tr>
+  <tr><td>2. Design</td><td>Parameters are drafted using the AAPM reference protocols, vendor application specialist advice, literature and peer institutions.</td><td>Section radiologist, physicist, lead tech, vendor apps</td></tr>
+  <tr><td>3. Approve</td><td>Sign-off by the required roles, a version number, an effective date, and a change log entry.</td><td>Protocol committee</td></tr>
+  <tr><td>4. Build</td><td>The protocol is entered or edited on <b>every</b> scanner it applies to. The injector programme, PACS hanging protocols/routing and RIS/EHR order-to-protocol mapping are updated where needed.</td><td>Lead tech / CT super-user, vendor</td></tr>
+  <tr><td>5. Verify</td><td>Console parameters are checked against the master, Dose Check values confirmed, and the first clinical cases reviewed for image quality and CTDI<sub>vol</sub>.</td><td>Physicist + radiologist</td></tr>
+  <tr><td>6. Train</td><td>Staff are told what changed and why, and the cookbook / laminated cards are replaced.</td><td>Lead tech / educator</td></tr>
+  <tr><td>7. Monitor</td><td>Dose monitoring against DRLs, radiologist image-quality feedback, drift audits, repeat-scan rates.</td><td>Physicist, QA lead</td></tr>
+  <tr><td>8. Review</td><td>Scheduled review of all protocols (The Joint Commission: at a defined frequency; AAPM suggests at least annually). Each protocol is kept, revised or retired.</td><td>Protocol committee</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s6">6. Per-order protocolling (patient level)</h2>
+<p>Alongside the lifecycle above, every CT order is protocolled each day. This is the most visible "manual protocol" work in most departments.</p>
+<ol>
+  <li><b>Order placed</b> in the EHR with an indication (ideally supported by clinical decision support / appropriateness criteria, e.g. ACR Appropriateness Criteria or the RCR's iRefer).</li>
+  <li><b>Order lands in a protocolling queue</b> (RIS/EHR worklist, or a paper requisition in a tray).</li>
+  <li><b>Radiologist reviews</b> the indication, prior imaging, renal function, allergies, implants, pregnancy status and weight.</li>
+  <li><b>Radiologist selects a protocol</b> from a picklist or by typing free text, and adds modifiers ("add arterial phase", "no oral contrast", "low-dose", "premedicate"). They may also change the procedure (e.g. to "with and without") or reject or redirect the order (e.g. "MRI more appropriate").</li>
+  <li><b>Technologist reads the assigned protocol</b> at the scanner and selects the matching entry in the console protocol tree <i>by name</i>. This step is usually manual and depends on names matching.</li>
+  <li><b>Technologist adapts</b> within allowed limits (scan range, patient size adjustments) and documents any deviation.</li>
+  <li><b>Images and dose report</b> go to PACS and dose monitoring. The radiologist reports and may give image-quality feedback.</li>
+</ol>
+<div class="warn"><b>Common failure points:</b> vague indications; protocol picklist names that differ from console names; protocols assigned on paper or by phone with no record; the procedure not updated when the protocol changes; techs choosing "the one we usually use"; after-hours cases with no protocolling radiologist available. Published workflow studies describe protocolling as a significant interruption to radiologists' reading time, and it is a frequent target for automation (see Kalra et al., 2020 in references).</div>
+
+<!-- ============================================================ -->
+<h2 id="s7">7. Manual protocol-management processes still common today</h2>
+<p>Most departments manage CT protocols with a mix of the following manual practices. These describe the "current state" that a dissertation on protocol-management software would aim to improve.</p>
+
+<table>
+  <tr><th>Process</th><th>How it is typically done manually</th><th>Known weaknesses</th></tr>
+  <tr><td>Documenting protocols</td><td>A printed "cookbook" binder at each scanner; Word/PDF files on a shared drive; an Excel master sheet; an intranet or SharePoint page; laminated cards for paediatric weight charts.</td><td>Several "sources of truth"; out-of-date printouts; no link between the document and the scanner settings.</td></tr>
+  <tr><td>Building / editing on scanners</td><td>A lead tech or vendor application specialist edits each console by hand. Protocols are sometimes copied between same-model scanners by USB/CD export or the vendor's backup/restore.</td><td>Transcription errors; scanners going out of sync; cross-vendor copying is impossible, so each vendor needs separate manual translation.</td></tr>
+  <tr><td>Version control</td><td>A version number and date typed into the document footer or filename ("Abd_PV_v3_FINAL_2.docx"); sometimes nothing.</td><td>Cannot prove which version was used on a given date. Audit gaps.</td></tr>
+  <tr><td>Approval</td><td>Email chains, signed paper forms, or committee minutes.</td><td>Approvals cannot be traced to the exact parameters changed.</td></tr>
+  <tr><td>Communicating changes</td><td>Email to all techs, a notice board, a morning huddle, a sign-in sheet to confirm staff have read it.</td><td>Messages missed by part-time, night and agency staff; old habits continue.</td></tr>
+  <tr><td>Drift checks</td><td>A physicist or lead tech compares the console with the master <b>by eye</b>, using printed parameter pages or photos/screenshots of console screens, often only at annual review or accreditation time.</td><td>Very time-consuming because of the number of protocols × scanners × parameters, so drift goes unnoticed for months.</td></tr>
+  <tr><td>Periodic review</td><td>An annual committee meeting goes through a spreadsheet of protocols, notes decisions, and then someone applies the changes at the scanners.</td><td>Reviews get rushed or skipped; decisions are not carried through to every scanner.</td></tr>
+  <tr><td>Dose review</td><td>Manual export of dose sheets or RDSR data to Excel, comparison with DRLs, investigation of outliers. Sometimes semi-automated with dose software, but follow-up is manual.</td><td>Outliers are found long after the event; linking a dose to the protocol version used is hard when protocol names vary.</td></tr>
+  <tr><td>Order-to-protocol mapping</td><td>A spreadsheet maps EHR procedures to protocol names, kept by an IT analyst or the lead tech.</td><td>Breaks when names change on either side.</td></tr>
+  <tr><td>Injector programmes</td><td>Contrast protocols are stored separately on the power injector and set up by hand.</td><td>Mismatch between scan timing and injection plan.</td></tr>
+  <tr><td>Deviation recording</td><td>The tech writes a note in the RIS or on paper ("repeat due to motion", "arms down").</td><td>Free text that cannot be analysed for trends.</td></tr>
+</table>
+
+<p>Scale explains why this is hard. A mid-sized department can have several CT scanners from more than one vendor, each holding <b>many dozens to hundreds</b> of protocols (adult + paediatric + research) with dozens of parameters each. Published audits of individual hospitals (e.g. UW–Madison) describe large protocol counts and the effort needed to reconcile them. This is the main motivation for "master protocol" approaches and for vendor or third-party protocol-management software (e.g. Siemens Healthineers <i>teamplay Protocols</i> and similar tools from other vendors), which centralise protocols, track versions and push changes to scanners.</p>
+
+<!-- ============================================================ -->
+<h2 id="s8">8. Who requires protocol management (CT-relevant rules)</h2>
+<table>
+  <tr><th>Jurisdiction / body</th><th>Requirement (summary; read the source for exact wording)</th></tr>
+  <tr><td>USA – The Joint Commission</td><td>Diagnostic imaging requirements (effective July 2015; standard PC.01.03.01): hospitals must establish or adopt CT protocols based on current standards, review them at a defined interval with input from an <b>interpreting radiologist, medical physicist and lead CT technologist</b>, record CTDI<sub>vol</sub>/DLP, and review dose incidents.</td></tr>
+  <tr><td>USA – ACR CT Accreditation</td><td>Requires submitted clinical images and protocols, annual physicist evaluation and dose indices compared with reference values.</td></tr>
+  <tr><td>USA – AAPM MPPG 1.b (2021; replaced 1.a, 2013)</td><td>Professional practice guideline that defines the protocol review team, frequency and elements to review.</td></tr>
+  <tr><td>USA – California SB 1237 (2010)</td><td>State law requiring CT dose recording in the patient record, accreditation, and reporting of certain dose events.</td></tr>
+  <tr><td>USA – NEMA XR-29 ("MITA Smart Dose")</td><td>Scanner feature standard: DICOM RDSR, Dose Check, automatic exposure control, and <b>reference adult and paediatric protocols</b> on the console. Under PAMA 2014 §218, Medicare cuts payment for CT on non-compliant scanners (5% in 2016, 15% from 2017).</td></tr>
+  <tr><td>EU – Council Directive 2013/59/Euratom</td><td>Member states must ensure <b>written protocols for every type of standard medical radiological procedure for each piece of equipment</b>, establish DRLs, and run clinical audits.</td></tr>
+  <tr><td>Germany – StrlSchG / StrlSchV (2018) &amp; Bundesärztekammer</td><td>StrlSchV § 121 requires written work instructions (<i>Arbeitsanweisungen</i>) for frequently performed examinations, available to staff and to be shown to the authority and the <i>Ärztliche Stelle</i> (§ 128) on request; BfS publishes diagnostic reference levels; <i>Ärztliche Stellen</i> audit compliance; the Bundesärztekammer <i>Leitlinie zur Qualitätssicherung in der Computertomographie</i> (2022, amended 2023) sets image-quality and technique criteria and is the reference the Ärztliche Stellen audit against.</td></tr>
+  <tr><td>UK – IR(ME)R 2017</td><td>The employer must have written procedures and <b>written protocols for every type of standard radiological practice for each equipment</b>, and establish and review DRLs.</td></tr>
+  <tr><td>International – IAEA SSG-46, ICRP 135</td><td>Safety guide and ICRP recommendations on optimisation, protocols and DRLs.</td></tr>
+  <tr><td>India – AERB</td><td>The Atomic Energy Regulatory Board licenses CT installations (eLORA system) and sets safety requirements. National CT DRL work is ongoing; check current AERB publications.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s9">9. Examples from real institutions (published experiences)</h2>
+<p>These summaries are based on published, citable work. For exact figures, read the original papers listed in <a href="#s12">section 12</a>.</p>
+
+<div class="card"><h3>University of Wisconsin–Madison (USA): the "master protocol" concept</h3>
+<p>Medical physicists at UW described how they managed a large, multi-scanner CT fleet. Instead of maintaining each protocol separately, they defined <b>master protocols</b> that hold the shared technical parameters (per body region and size), with indication-specific protocols inheriting from them. This sharply reduced the number of parameter sets that had to be reviewed and kept in sync. A companion paper walked through how they complied with AAPM MPPG 1.a at a university hospital. UW also publishes its protocols online, which is a good example of a "public cookbook."</p>
+<p><i>Lesson:</i> reducing the number of independent protocols makes manual management tractable.</p></div>
+
+<div class="card"><h3>University of Colorado Health (USA): system-wide standardisation</h3>
+<p>Sachs et al. describe standardising CT (and MR) protocols across a multi-hospital health system after mergers, so that radiologists, patients and referring clinicians got a consistent exam regardless of site. Their work covered governance (who decides), naming standardisation, and mapping orders to protocols across sites.</p>
+<p><i>Lesson:</i> governance and naming come before parameters.</p></div>
+
+<div class="card"><h3>University of California (UCSF-led, five UC medical centres): dose auditing and best practices</h3>
+<p>The UC Dose Optimization and Standardization Endeavor (Demb et al., JAMA Intern Med 2017) collected dose data across UC hospitals, fed back benchmarks, and shared best practices including protocol changes. This produced measurable dose reductions for common CT exams without new hardware. Related international work (Smith-Bindman et al., BMJ 2019) found that <b>protocol choices, not patient characteristics, explained most of the dose variation</b> across institutions.</p>
+<p><i>Lesson:</i> dose monitoring is only useful when it drives protocol change.</p></div>
+
+<div class="card"><h3>Mayo Clinic / MD Anderson physicists: protocol review practice</h3>
+<p>Physicists from these centres (Cody, Kofler, Morin and colleagues) led the AAPM practice guideline on CT protocol management and published guidance on how to run protocol review and optimisation in a department: team composition, review frequency, which parameters to check, and documentation.</p>
+<p><i>Lesson:</i> protocol review is a team job, and the physicist is central to it.</p></div>
+
+<div class="card"><h3>Johns Hopkins (CTisus): openly shared protocol library</h3>
+<p>The CTisus site (Fishman and colleagues) publishes detailed CT protocols by scanner and indication, widely used for teaching. It shows what a well-structured protocol page looks like: phases, delays, contrast, recon parameters.</p></div>
+
+<div class="card"><h3>AAPM CT reference protocols (multi-vendor, public)</h3>
+<p>The AAPM's Working Group on Standardization of CT Nomenclature and Protocols publishes reference protocols for common exams (routine head, chest, abdomen/pelvis, CTA, low-dose lung screening, paediatric) per vendor and scanner model, plus a <b>CT lexicon</b> that maps each vendor's term to a generic one. This is the best single source for learning cross-vendor vocabulary.</p></div>
+
+<div class="card"><h3>Machine-learning protocol assignment (research direction)</h3>
+<p>Several groups have trained models to suggest protocols from order text (e.g. Kalra et al., JACR 2020, CT and MR). These studies document how much radiologist time manual protocolling takes and report how often the assigned protocol is accepted unchanged.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="s10">10. Worked example: one cookbook page (illustrative)</h2>
+<p class="warn" style="display:block"><b>Teaching example only.</b> The values are typical published ranges, not a clinical recommendation. Real protocols depend on the scanner, software, patient population and local radiologist preference.</p>
+<table>
+  <tr><th colspan="2">CT ABDOMEN/PELVIS – ROUTINE PORTAL VENOUS (Adult) · Code ABD-PEL-PV · v4.2 · Effective 2026-03-01</th></tr>
+  <tr><td>Linked procedure(s)</td><td>CT Abdomen and Pelvis with IV contrast (CPT 74177)</td></tr>
+  <tr><td>Indications</td><td>General abdominal pain, infection/abscess, oncologic staging/follow-up (non-liver-specific). <i>Not for:</i> renal mass, pancreas mass, hypervascular liver lesion, GI bleed, renal stone.</td></tr>
+  <tr><td>Prep</td><td>eGFR per departmental contrast policy; IV 20–22G antecubital; oral contrast per indication; arms above head</td></tr>
+  <tr><td>Contrast</td><td>Iodinated, ~300–370 mgI/mL; weight-based or fixed (~80–120 mL) at 2.5–3 mL/s; 30–40 mL saline flush</td></tr>
+  <tr><td>Topogram</td><td>AP (± lateral), diaphragm to below symphysis</td></tr>
+  <tr><td>Scan</td><td>Helical, portal venous phase, fixed delay ~65–75 s; dome of diaphragm to ischial tuberosities; automatic kV selection or 100–120 kV; TCM on (vendor-specific reference setting); pitch ~0.9–1.0; rotation 0.5 s</td></tr>
+  <tr><td>Recons</td><td>(A) 3 mm axial soft-tissue kernel, IR level per site → PACS · (B) 0.6–1 mm thin axial → archive/3D · (C) 3 mm coronal and (D) 3 mm sagittal MPR → PACS</td></tr>
+  <tr><td>Dose</td><td>Expected CTDI<sub>vol</sub> for a standard-sized adult in the region of the ACR reference value (25 mGy); Dose Check notification set by physicist; compare with national DRL</td></tr>
+  <tr><td>Approved by</td><td>Abdominal section chief (radiologist) · Medical physicist · CT lead technologist</td></tr>
+  <tr><td>Change log</td><td>v4.2 – reduced IR strength after radiologist feedback on image texture · v4.1 – added sagittal MPR · v4.0 – new scanner model added</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s11">11. Self-check questions</h2>
+<details><summary>Q1. A clinician orders "CT chest with contrast". The radiologist changes it to "CT pulmonary angiogram". Has the protocol changed, the procedure, or both?</summary><p>Both. CTPA is a different orderable procedure (CTA chest, its own billing code) <i>and</i> uses a different protocol (bolus tracking on the pulmonary trunk, thin recons, MIPs). The order must be amended, not only the console selection.</p></details>
+<details><summary>Q2. Why can't a Siemens protocol simply be copied to a GE scanner?</summary><p>The vendors use different parameters for tube current modulation (quality reference mAs vs noise index), different kernel names, different IR implementations and different detector configurations. Equivalence has to be established by image quality and dose, not by copying numbers. The AAPM lexicon helps map terms.</p></details>
+<details><summary>Q3. What is protocol drift, and how is it found manually?</summary><p>Unapproved differences between the approved master protocol and the scanner's actual settings. It is found manually by a physicist or lead tech comparing console parameters to the cookbook, often only at annual review. This is slow and error-prone.</p></details>
+<details><summary>Q4. Who must be involved in CT protocol review according to The Joint Commission?</summary><p>An interpreting radiologist, a medical physicist, and the lead CT imaging technologist.</p></details>
+<details><summary>Q5. Is a DRL a dose limit?</summary><p>No. A DRL is an investigation level. Exceeding it consistently should trigger a protocol review, but individual exams may legitimately exceed it (e.g. large patients).</p></details>
+<details><summary>Q6. In CT, what does "sequence" usually mean?</summary><p>Either axial step-and-shoot scanning (vendor term), or informally the ordered list of scans/phases in a protocol. "Pulse sequence" is an MRI concept.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s12">12. References and where to learn more</h2>
+<p>These are well-known, citable sources. The PubMed search links run a live search, so you can confirm each citation and open the abstract or full text. Paywalled papers are often available through your university library.</p>
+
+<h3>Standards, guidelines and regulations</h3>
+<ol class="refs">
+  <li>Cody DD, Fisher TS, Gress DA, et al. <b>AAPM Medical Physics Practice Guideline 1.a: CT Protocol Management and Review Practice Guideline.</b> <i>J Appl Clin Med Phys.</i> 2013;14(5):3–12. PMID <a href="https://pubmed.ncbi.nlm.nih.gov/24036879/" target="_blank" rel="noopener">24036879</a> · doi <a href="https://doi.org/10.1120/jacmp.v14i5.4462" target="_blank" rel="noopener">10.1120/jacmp.v14i5.4462</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5714562/" target="_blank" rel="noopener">free full text (PMC5714562)</a><span class="why">The original guideline. Open access.</span></li>
+  <li>Cody DD, Dillon CM, Fisher TS, Liu X, McNitt-Gray MF, Patel V. <b>AAPM Medical Physics Practice Guideline 1.b: CT protocol management and review practice guideline.</b> <i>J Appl Clin Med Phys.</i> 2021;22(6):4–10. PMID <a href="https://pubmed.ncbi.nlm.nih.gov/33938120/" target="_blank" rel="noopener">33938120</a> · doi <a href="https://doi.org/10.1002/acm2.13193" target="_blank" rel="noopener">10.1002/acm2.13193</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8200511/" target="_blank" rel="noopener">free full text (PMC8200511)</a> · <a href="https://www.aapm.org/pubs/MPPG/" target="_blank" rel="noopener">AAPM MPPG page</a><span class="why"><b>Current version; it supersedes 1.a.</b> Start here, and cite 1.b as the current guideline.</span></li>
+  <li>AAPM. <b>CT Scan Protocols</b> (reference protocols by vendor and exam) and <b>CT Lexicon</b>. <a href="https://www.aapm.org/pubs/CTProtocols/" target="_blank" rel="noopener">aapm.org/pubs/CTProtocols</a><span class="why">Free; the best place to learn cross-vendor vocabulary.</span></li>
+  <li>The Joint Commission. <b>Diagnostic Imaging Requirements</b> for hospitals (effective July 1, 2015), standard <b>PC.01.03.01</b>, element of performance 26 ("CT imaging protocols are reviewed and kept current with input from an interpreting radiologist, medical physicist, and lead imaging technologist"). Pre-publication text: <a href="https://dev.ismrm.org/smrt/files/HAP-CAH_DiagImag_Prepub_July2015release_20150105.pdf" target="_blank" rel="noopener">2015 prepublication PDF (mirror)</a> · worked example: <a href="https://www.radiology.wisc.edu/wp-content/uploads/2017/11/Ltr-to-UW-CT-Protocol-Users-Re-TJC-Compliance-Final-5-23-2018.pdf" target="_blank" rel="noopener">UW Radiology letter on TJC compliance (2018)</a> · <a href="https://www.jointcommission.org/" target="_blank" rel="noopener">jointcommission.org</a><span class="why">Element numbers may have changed in later manuals. Quote from the current Comprehensive Accreditation Manual.</span></li>
+  <li>American College of Radiology. <b>ACR–SPR Practice Parameter for Performing and Interpreting Diagnostic CT</b>; <b>ACR–AAPM Technical Standard for Diagnostic Medical Physics Performance Monitoring of CT Equipment</b>; <b>CT Accreditation Program requirements</b>. <a href="https://www.acr.org/Clinical-Resources/Practice-Parameters-and-Technical-Standards" target="_blank" rel="noopener">acr.org practice parameters</a> · <a href="https://accreditationsupport.acr.org/" target="_blank" rel="noopener">ACR accreditation support</a></li>
+  <li>NEMA/MITA. <b>XR-25 Computed Tomography Dose Check</b> and <b>XR-29-2013 Standard Attributes on CT Equipment Related to Dose Optimization and Management</b>. <a href="https://www.nema.org/" target="_blank" rel="noopener">nema.org</a> · <a href="https://www.acr.org/-/media/ACR/Files/Radiology-Safety/NEMA-XR29-FAQ.pdf" target="_blank" rel="noopener">ACR XR-29 FAQ</a> · <a href="https://www.cms.gov/medicare/payment/fee-schedules/physician-fee-schedule/ct-modifier-reduction-list" target="_blank" rel="noopener">CMS CT modifier reduction list</a> (PAMA §218: 5% payment cut in 2016, 15% from 2017)</li>
+  <li>DICOM Standards Committee. <b>Supplement 121: CT Protocol Storage</b> (Defined/Performed Procedure Protocol IODs), now part of DICOM PS3.3. <a href="https://www.dicomstandard.org/News-dir/ftsup/docs/sups/sup121.pdf" target="_blank" rel="noopener">Sup 121 PDF</a> · <a href="https://www.dicomstandard.org/" target="_blank" rel="noopener">dicomstandard.org</a><span class="why">Relevant if your dissertation involves vendor-neutral protocol exchange.</span></li>
+  <li>Council of the European Union. <b>Directive 2013/59/Euratom</b> (Basic Safety Standards), Art. 56 (DRLs) and <b>Art. 58(a)</b>: "written protocols for every type of standard medical radiological procedure are established for each equipment for relevant categories of patients"; Art. 58(f): local reviews when DRLs are consistently exceeded. <a href="https://eur-lex.europa.eu/eli/dir/2013/59/oj" target="_blank" rel="noopener">EUR-Lex</a> · <a href="https://www.legislation.gov.uk/eudr/2013/59/article/58" target="_blank" rel="noopener">Art. 58 text</a></li>
+  <li><b>The Ionising Radiation (Medical Exposure) Regulations 2017</b> (UK; SI 2017/1322), regulation 6 (written procedures and protocols) and Schedule 2. Amended in 2024, so use the consolidated text. <a href="https://www.legislation.gov.uk/uksi/2017/1322/contents" target="_blank" rel="noopener">legislation.gov.uk</a> · <a href="https://www.rcr.ac.uk/our-services/all-our-publications/clinical-radiology-publications/ir-me-r-implications-for-clinical-practice-in-diagnostic-imaging-interventional-radiology-and-diagnostic-nuclear-medicine-second-edition/" target="_blank" rel="noopener">RCR guidance on IR(ME)R</a></li>
+  <li>Germany: <b>Strahlenschutzverordnung (StrlSchV) 2018, § 121</b> (written work instructions, <i>Arbeitsanweisungen</i>, for frequently performed examinations, to be kept available for staff and shown to the authority and the <i>Ärztliche Stelle</i>) <a href="https://www.gesetze-im-internet.de/strlschv_2018/__121.html" target="_blank" rel="noopener">§ 121 text</a>; § 128 (Ärztliche Stellen); <b>Bundesärztekammer – Leitlinie zur Qualitätssicherung in der Computertomographie</b> (version of 15.09.2022, amended 16.02.2023; replaces the 2007 version) <a href="https://www.bundesaerztekammer.de/qs_roentgendiagnostik_ct" target="_blank" rel="noopener">BÄK CT guideline page</a>; <b>BfS Diagnostische Referenzwerte</b> <a href="https://www.bfs.de/" target="_blank" rel="noopener">bfs.de</a> (search "Diagnostische Referenzwerte CT")<span class="why">Directly relevant to the compliance angle in your problem statement.</span></li>
+  <li>ICRP. <b>Publication 135: Diagnostic Reference Levels in Medical Imaging</b> (2017); <b>Publication 102: Managing Patient Dose in Multi-Detector CT</b> (2007). <a href="https://www.icrp.org/" target="_blank" rel="noopener">icrp.org</a></li>
+  <li>IAEA. <b>Specific Safety Guide SSG-46: Radiation Protection and Safety in Medical Uses of Ionizing Radiation</b> (2018). <a href="https://www.iaea.org/publications" target="_blank" rel="noopener">iaea.org</a></li>
+  <li>AAPM <b>Report 204</b> (SSDE, 2011) and <b>Report 220</b> (water-equivalent diameter, 2014). <a href="https://www.aapm.org/pubs/reports/" target="_blank" rel="noopener">aapm.org reports</a></li>
+  <li>RSNA / Regenstrief. <b>LOINC/RSNA Radiology Playbook</b> (standard procedure names). Merged into LOINC in 2017. Vreeman DJ et al., <i>J Am Med Inform Assoc</i> 2018 describes it. <a href="https://loinc.org/collaboration/rsna/" target="_blank" rel="noopener">loinc.org RSNA collaboration</a> · <a href="https://www.rsna.org/practice-tools/data-tools-and-standards/radlex-radiology-lexicon" target="_blank" rel="noopener">RSNA RadLex page</a></li>
+</ol>
+
+<h3>Peer-reviewed papers (hospital experiences and evidence)</h3>
+<ol class="refs" start="15">
+  <li>Szczykutowicz TP, Bour RK, Rubert N, Wendt G, Pozniak M, Ranallo FN. <b>CT protocol management: simplifying the process by using a master protocol concept.</b> <i>J Appl Clin Med Phys.</i> 2015;16(4):228–243. PMID <a href="https://pubmed.ncbi.nlm.nih.gov/26219005/" target="_blank" rel="noopener">26219005</a> · doi <a href="https://doi.org/10.1120/jacmp.v16i4.5412" target="_blank" rel="noopener">10.1120/jacmp.v16i4.5412</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5690004/" target="_blank" rel="noopener">free full text (PMC5690004)</a><span class="why">UW–Madison example. Open access.</span></li>
+  <li>Szczykutowicz TP, Bour RK, Pozniak M, Ranallo FN. <b>Compliance with AAPM Practice Guideline 1.a: CT Protocol Management and Review — from the perspective of a university hospital.</b> <i>J Appl Clin Med Phys.</i> 2015;16(2):5023. PMID <a href="https://pubmed.ncbi.nlm.nih.gov/26103176/" target="_blank" rel="noopener">26103176</a> · doi <a href="https://doi.org/10.1120/jacmp.v16i2.5023" target="_blank" rel="noopener">10.1120/jacmp.v16i2.5023</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5690099/" target="_blank" rel="noopener">free full text (PMC5690099)</a></li>
+  <li>Kofler JM, Cody DD, Morin RL. <b>CT protocol review and optimization.</b> <i>J Am Coll Radiol.</i> 2014;11(3):267–270. PMID <a href="https://pubmed.ncbi.nlm.nih.gov/24589402/" target="_blank" rel="noopener">24589402</a> · doi <a href="https://doi.org/10.1016/j.jacr.2013.10.013" target="_blank" rel="noopener">10.1016/j.jacr.2013.10.013</a></li>
+  <li>Sachs PB, Hunt K, Mansoubi F, Borgstede J. <b>CT and MR protocol standardization across a large health system: providing a consistent radiologist, patient, and referring provider experience.</b> <i>J Digit Imaging.</i> 2017;30(1):11–16. PMID <a href="https://pubmed.ncbi.nlm.nih.gov/27448401/" target="_blank" rel="noopener">27448401</a> · doi <a href="https://doi.org/10.1007/s10278-016-9895-8" target="_blank" rel="noopener">10.1007/s10278-016-9895-8</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5267593/" target="_blank" rel="noopener">free full text (PMC5267593)</a></li>
+  <li>Demb J, Chu P, Nelson T, et al. <b>Optimizing radiation doses for computed tomography across institutions: dose auditing and best practices.</b> <i>JAMA Intern Med.</i> 2017;177(6):810–817. PMID <a href="https://pubmed.ncbi.nlm.nih.gov/28395000/" target="_blank" rel="noopener">28395000</a> · doi <a href="https://doi.org/10.1001/jamainternmed.2017.0445" target="_blank" rel="noopener">10.1001/jamainternmed.2017.0445</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5818828/" target="_blank" rel="noopener">free full text (PMC5818828)</a></li>
+  <li>Smith-Bindman R, Wang Y, Chu P, et al. <b>International variation in radiation dose for computed tomography examinations: prospective cohort study.</b> <i>BMJ.</i> 2019;364:k4931. PMID <a href="https://pubmed.ncbi.nlm.nih.gov/30602590/" target="_blank" rel="noopener">30602590</a> · doi <a href="https://doi.org/10.1136/bmj.k4931" target="_blank" rel="noopener">10.1136/bmj.k4931</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6314083/" target="_blank" rel="noopener">free full text (PMC6314083)</a><span class="why">Key evidence that protocol choice drives dose variation. Open access.</span></li>
+  <li>Smith-Bindman R, Lipson J, Marcus R, et al. <b>Radiation dose associated with common computed tomography examinations and the associated lifetime attributable risk of cancer.</b> <i>Arch Intern Med.</i> 2009;169(22):2078–2086. PMID <a href="https://pubmed.ncbi.nlm.nih.gov/20008690/" target="_blank" rel="noopener">20008690</a> · doi <a href="https://doi.org/10.1001/archinternmed.2009.427" target="_blank" rel="noopener">10.1001/archinternmed.2009.427</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4635397/" target="_blank" rel="noopener">free full text (PMC4635397)</a></li>
+  <li>Kalra A, Chakraborty A, Fine B, Reicher J. <b>Machine learning for automation of radiology protocols for quality and efficiency improvement.</b> <i>J Am Coll Radiol.</i> 2020;17(9):1149–1158. PMID <a href="https://pubmed.ncbi.nlm.nih.gov/32278847/" target="_blank" rel="noopener">32278847</a> · doi <a href="https://doi.org/10.1016/j.jacr.2020.03.012" target="_blank" rel="noopener">10.1016/j.jacr.2020.03.012</a></li>
+  <li>Further reading search: <a href="https://pubmed.ncbi.nlm.nih.gov/?term=%22CT+protocol%22+AND+(management+OR+standardization+OR+harmonization)" target="_blank" rel="noopener">PubMed: "CT protocol" AND (management OR standardization OR harmonization)</a></li>
+</ol>
+
+<h3>Free learning sites</h3>
+<ol class="refs" start="24">
+  <li><b>Image Wisely</b> (adult CT radiation safety, incl. protocol resources) — <a href="https://www.imagewisely.org/" target="_blank" rel="noopener">imagewisely.org</a></li>
+  <li><b>Image Gently</b> (paediatric CT protocols and dose) — <a href="https://www.imagegently.org/" target="_blank" rel="noopener">imagegently.org</a></li>
+  <li><b>CTisus</b> (Johns Hopkins; real-world CT protocols) — <a href="https://www.ctisus.com/" target="_blank" rel="noopener">ctisus.com</a></li>
+  <li><b>Radiopaedia</b> (articles on CT terms: pitch, kernel, CTDIvol, contrast phases) — <a href="https://radiopaedia.org/" target="_blank" rel="noopener">radiopaedia.org</a></li>
+  <li>Textbook: Seeram E. <b>Computed Tomography: Physical Principles, Clinical Applications, and Quality Control</b> (Elsevier). A standard technologist-level text for acquisition and dose vocabulary.</li>
+</ol>
+
+<p style="color:var(--muted);font-size:14px;margin-top:30px"><b>Verification status (checked 2026-12-01).</b> Every journal article above was matched against its PubMed record: authors, title, journal, year, volume, issue and pages, with PMID and DOI given. Regulatory references were checked against the official or mirrored text: EU 2013/59 Art. 58, StrlSchV § 121, Joint Commission PC.01.03.01 EP 26, IR(ME)R reg. 6, BÄK CT guideline version, PAMA §218 / XR-29, and DICOM Sup 121. The ICRP, IAEA and AAPM report entries and the Seeram textbook are standard, well-known titles, but their pages were not opened. Regulations get amended, so quote from the current consolidated text.</p>
+</main>
+</div>
+</body>
+</html>
