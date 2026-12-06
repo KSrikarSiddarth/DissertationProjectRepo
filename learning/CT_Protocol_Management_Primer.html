@@ -68,6 +68,7 @@
   <b>Contents</b>
   <a href="#s1">1. What protocol management is</a>
   <a href="#s2">2. Protocol vs procedure vs sequence</a>
+  <a href="#s2b">2b. Order catalogue, chargemaster &amp; drift</a>
   <a href="#s3">3. Anatomy of a CT protocol</a>
   <a href="#s4">4. Vocabulary (glossary)</a>
   <a href="#s5">5. The protocol lifecycle</a>
@@ -132,6 +133,77 @@
 STUDY (PACS)       Accession A12345678 — contains Series 1..n</div>
 
 <div class="key"><b>Why the distinction matters in practice.</b> If the radiologist decides the "? appendicitis" patient actually needs a <i>renal mass</i> protocol (non-contrast + nephrographic + excretory phases), the <b>protocol</b> change also changes the <b>procedure</b> (to "without and with contrast", CPT 74178), so the order must be modified in the RIS/EHR. Many manual workflow errors come from the protocol and the procedure drifting apart this way.</div>
+
+<!-- ============================================================ -->
+<h2 id="s2b">2b. The order catalogue, the chargemaster, and what goes wrong when they drift apart</h2>
+<p>A CT exam is described in three places, each owned by a different team and kept in a different system. Protocol management covers keeping these three in step with each other, not only keeping the scanners in step.</p>
+
+<h3>The three layers</h3>
+<table>
+  <tr><th>Layer</th><th>Question it answers</th><th>System</th><th>Usual owner</th></tr>
+  <tr><td>Order catalogue</td><td>What can be ordered, and how is it scheduled and prepared?</td><td>RIS / EHR (e.g. Epic Radiant, medavis RIS, Dedalus ORBIS)</td><td>RIS/EHR analyst, radiology administrator</td></tr>
+  <tr><td>Protocol</td><td>How is it scanned?</td><td>Scanner consoles + protocol book ("cookbook") / SOP</td><td>Radiologist, physicist, lead CT technologist</td></tr>
+  <tr><td>Chargemaster / billing codes</td><td>What is billed, with which code and price?</td><td>Billing system, CDM (USA); EBM/GOÄ/OPS catalogues (Germany); hospital tariff (India)</td><td>Finance / revenue-cycle team</td></tr>
+</table>
+
+<div class="tree">Order catalogue (RIS/EHR)  →  Protocol (scanner + cookbook)  →  Chargemaster / billing codes
+"what was ordered"            "how it was scanned"               "what was billed"
+      ↑ linked by a mapping table (often a spreadsheet)      ↑ linked by the catalogue's charge codes</div>
+
+<h3>Key terms</h3>
+<dl class="glossary">
+  <dt>RIS (Radiology Information System) <span class="tag">core</span></dt>
+  <dd>The radiology department's operational system: scheduling, registration, technologist worklists, exam status tracking (ordered → protocolled → scanned → reported), report sign-off and radiology billing. It can be standalone (common in Europe and India) or a module of the EHR (common in the USA).</dd>
+  <dt>EHR (Electronic Health Record)</dt>
+  <dd>The hospital-wide patient record where clinicians place orders and read results. It exchanges orders and status with the RIS using HL7 messages.</dd>
+  <dt>Order catalogue / procedure master / orderables list <span class="tag">core</span></dt>
+  <dd>The master list of every orderable procedure. Each entry is a record holding the code, display name, modality, contrast, billing code, standard code (LOINC/RSNA Playbook), required questions, preparation text, slot length, allowed rooms, allowed protocols, and the code sent to the scanner's worklist.</dd>
+  <dt>Chargemaster / CDM (Charge Description Master) <span class="tag">core</span></dt>
+  <dd>A US hospital's master price list of every billable item. Each line has a charge code, description, revenue code, CPT/HCPCS code and price. Catalogue entries point to chargemaster lines, and completing an exam posts the charges. Other countries do the same job with national catalogues instead, e.g. Germany's EBM, GOÄ and OPS codes.</dd>
+</dl>
+
+<h3>Example: one order catalogue entry</h3>
+<table>
+  <tr><th>Field</th><th>Example value</th></tr>
+  <tr><td>Internal code</td><td><code>CTABPELC</code></td></tr>
+  <tr><td>Display name</td><td>CT Abdomen and Pelvis with IV contrast</td></tr>
+  <tr><td>Billing code</td><td>CPT 74177 (USA)</td></tr>
+  <tr><td>Required questions</td><td>Indication, eGFR/creatinine, contrast allergy, pregnancy, weight</td></tr>
+  <tr><td>Patient prep text</td><td>"Nothing to eat 4 h before; drink oral contrast 60 min prior"</td></tr>
+  <tr><td>Slot duration / rooms</td><td>15–20 min; CT1, CT2, CT3</td></tr>
+  <tr><td>Allowed protocols</td><td>ABD-PEL-PV (default), ABD-PEL-ONC, ABD-PEL-APPY</td></tr>
+  <tr><td>Worklist code</td><td>Requested Procedure Code sent in the DICOM Modality Worklist</td></tr>
+</table>
+
+<h3>Example: the charges one CT order generates (USA)</h3>
+<table>
+  <tr><th>Chargemaster line</th><th>Code</th><th>Posted when</th></tr>
+  <tr><td>CT abdomen and pelvis with contrast, technical component</td><td>CPT 74177</td><td>Exam marked complete in the RIS</td></tr>
+  <tr><td>Low-osmolar iodinated contrast, 300–399 mgI/mL, per mL</td><td>HCPCS Q9967 × volume</td><td>Technologist documents the contrast volume</td></tr>
+  <tr><td>Radiologist interpretation (professional component)</td><td>CPT 74177-26</td><td>Report signed</td></tr>
+</table>
+
+<h3>What goes wrong when the layers drift apart</h3>
+<p>Each layer changes on its own schedule. Radiologists revise protocols, IT analysts rename orderables, finance updates codes each year. Most departments reconcile them by hand, so mismatches build up. These are the typical failure modes:</p>
+<table>
+  <tr><th>Drift</th><th>What happens</th><th>Consequence</th></tr>
+  <tr><td>Protocol changed, order not changed</td><td>The radiologist upgrades a "with contrast" order (74177) to a renal-mass protocol (without and with contrast), but nobody amends the order.</td><td>Correct scan, wrong bill (74177 instead of 74178): lost revenue, or a compliance finding if the error goes the other way. The record does not match what was done.</td></tr>
+  <tr><td>Orderable renamed or recoded</td><td>An IT analyst renames or splits a catalogue entry. The mapping to the scanner protocol name, or to the worklist code, is not updated.</td><td>The scanner no longer pre-selects the protocol, so technologists pick one by name from memory and the wrong-protocol risk rises.</td></tr>
+  <tr><td>Protocol retired, orderable still active</td><td>A protocol is merged or withdrawn, but its catalogue entry or picklist option stays live.</td><td>Clinicians keep ordering an exam that no longer exists. Technologists improvise or call the radiologist.</td></tr>
+  <tr><td>New protocol, no orderable or charge</td><td>A new protocol (e.g. dual-energy gout or cardiac CT) is built on the scanner but never added to the catalogue or chargemaster.</td><td>It is ordered as "CT other" with free text. It cannot be scheduled properly, billed correctly, or tracked for dose.</td></tr>
+  <tr><td>Prep text out of date</td><td>The protocol now needs oral contrast or a longer fast, but the catalogue's patient instructions still say "no preparation".</td><td>The patient arrives unprepared, and the exam is delayed, rescheduled or done sub-optimally.</td></tr>
+  <tr><td>Slot length out of date</td><td>The protocol becomes multiphase (bolus tracking, delayed phase), but the catalogue still books a 10-minute slot.</td><td>The schedule overruns and backlogs build.</td></tr>
+  <tr><td>Room eligibility out of date</td><td>The catalogue allows booking on a scanner that lacks the protocol or the capability, e.g. no ECG gating or dual energy.</td><td>The patient is booked on the wrong scanner, so the scan is repeated or done with a substitute protocol.</td></tr>
+  <tr><td>Required questions missing</td><td>The protocol now depends on weight or eGFR (weight-based contrast), but the order form doesn't ask for them.</td><td>Protocolling stalls while staff phone the ward. Contrast dosing is guessed.</td></tr>
+  <tr><td>Contrast or supply charges missing</td><td>The protocol switches contrast agent or concentration, but the chargemaster line is not updated.</td><td>Contrast is under-billed or billed with the wrong code.</td></tr>
+  <tr><td>Dose-registry mapping broken</td><td>Dose monitoring groups exams by procedure or protocol name. After a rename, exams land in the wrong group or are unmapped.</td><td>Doses are compared with the wrong DRL. Outliers are missed, or false alarms are raised.</td></tr>
+  <tr><td>Report template mismatch</td><td>Structured report templates are chosen by procedure code. A renamed or new procedure gets the generic template.</td><td>Required report elements (e.g. LI-RADS, dose statement) are omitted.</td></tr>
+  <tr><td>Multi-site inconsistency</td><td>After a merger, each hospital keeps its own catalogue, protocol names and charge codes for the same exam.</td><td>The same order means different scans at different sites. Cross-site reporting, benchmarking and standardisation become very hard (see the Colorado example in section 9).</td></tr>
+</table>
+
+<div class="warn"><b>How this is managed manually today.</b> Usually there is a spreadsheet mapping orderable codes → protocol names → charge codes, kept by one RIS analyst or lead technologist. Changes are coordinated by email between radiology, IT and finance, with an occasional "charge reconciliation" audit comparing completed exams with billed codes. No system enforces that a protocol change triggers a catalogue or billing review. This is the same "lack of synchronisation" gap your problem statement describes, extended from the scanners to the order and billing systems.</div>
+
+<div class="key"><b>Design implication for protocol-management software.</b> Treat the <i>orderable → protocol(s) → charge codes</i> link as managed data. Any change to one layer should automatically raise a review task for the other two owners. Each completed exam should record which protocol version was used, so ordered, performed and billed can be audited against each other.</div>
 
 <!-- ============================================================ -->
 <h2 id="s3">3. Anatomy of a CT protocol: what a complete protocol specifies</h2>
