@@ -79,6 +79,7 @@
   <a href="#s10">10. Worked example protocol sheet</a>
   <a href="#s11">11. Self-check questions</a>
   <a href="#s12">12. References &amp; where to read</a>
+  <a href="CT_Protocol_Drift_Scenarios.html">→ Drift scenarios (companion)</a>
 </nav>
 
 <main>
@@ -203,6 +204,7 @@ STUDY (PACS)       Accession A12345678 — contains Series 1..n</div>
 
 <div class="warn"><b>How this is managed manually today.</b> Usually there is a spreadsheet mapping orderable codes → protocol names → charge codes, kept by one RIS analyst or lead technologist. Changes are coordinated by email between radiology, IT and finance, with an occasional "charge reconciliation" audit comparing completed exams with billed codes. No system enforces that a protocol change triggers a catalogue or billing review. This is the same "lack of synchronisation" gap your problem statement describes, extended from the scanners to the order and billing systems.</div>
 
+<p>The full list of 49 drift scenarios, grouped by system pair and mapped to root causes, is in the companion page <a href="CT_Protocol_Drift_Scenarios.html">CT Protocol Drift Scenarios</a>.</p>
 <div class="key"><b>Design implication for protocol-management software.</b> Treat the <i>orderable → protocol(s) → charge codes</i> link as managed data. Any change to one layer should automatically raise a review task for the other two owners. Each completed exam should record which protocol version was used, so ordered, performed and billed can be audited against each other.</div>
 
 <!-- ============================================================ -->

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CT Protocol Drift Scenarios — A Taxonomy</title>
+<style>
+  :root{
+    --bg:#fbfaf7; --fg:#1d2126; --muted:#5b6470; --line:#e2e0da; --card:#ffffff;
+    --accent:#0f6e74; --accent-soft:#e3f1f1; --warn:#9a4b00; --warn-soft:#fdf0e1;
+    --code:#f3f1ec;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14171b; --fg:#e6e8eb; --muted:#9aa3ad; --line:#2b3138; --card:#1b1f24;
+      --accent:#5cc4c9; --accent-soft:#163236; --warn:#f0a65a; --warn-soft:#33261a;
+      --code:#22272d;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  .wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;max-width:1280px;margin:0 auto;padding:32px 24px 80px}
+  nav{position:sticky;top:24px;align-self:start;font-size:14px;max-height:calc(100vh - 48px);overflow:auto}
+  nav b{display:block;margin-bottom:8px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+  nav a{display:block;padding:4px 0 4px 10px;color:var(--fg);text-decoration:none;border-left:2px solid transparent}
+  nav a:hover{border-left-color:var(--accent);color:var(--accent)}
+  main{max-width:960px}
+  h1{font-size:32px;line-height:1.2;margin:0 0 8px}
+  h2{font-size:23px;margin:52px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+  h3{font-size:17px;margin:24px 0 8px}
+  p{margin:0 0 14px}
+  .lede{font-size:18px;color:var(--muted);margin-bottom:24px}
+  a{color:var(--accent)}
+  table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:14.5px}
+  th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{background:var(--code);font-weight:600}
+  td.id{font-weight:700;white-space:nowrap;color:var(--accent);font-variant-numeric:tabular-nums}
+  td.pair{font-weight:600;min-width:150px}
+  .key{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:6px;padding:12px 16px;margin:16px 0}
+  .warn{background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:6px;padding:12px 16px;margin:16px 0}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;padding:1px 6px;border-radius:4px;
+       background:var(--accent-soft);color:var(--accent);margin-left:4px;white-space:nowrap}
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:18px 0 8px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-decoration:none;color:var(--fg)}
+  .stat:hover{border-color:var(--accent)}
+  .stat .n{font-size:26px;font-weight:700;color:var(--accent);line-height:1}
+  .stat .l{font-size:13px;color:var(--muted);margin-top:4px}
+  .formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:var(--code);
+           border-radius:8px;padding:14px 16px;white-space:pre-wrap;line-height:1.55}
+  .causes{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .cause{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .cause b{display:block;margin-bottom:4px}
+  .cause small{color:var(--muted)}
+  .filter{margin:8px 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .filter input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);min-width:280px}
+  .filter span{color:var(--muted);font-size:14px}
+  @media (max-width:1000px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none}.stats{grid-template-columns:repeat(3,1fr)}.causes{grid-template-columns:1fr 1fr}}
+  @media print{nav,.filter{display:none}.wrap{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>Contents</b>
+  <a href="#intro">How drift happens</a>
+  <a href="#A">A. Definition vs scanner</a>
+  <a href="#B">B. Devices &amp; downstream systems</a>
+  <a href="#C">C. Order, scheduling &amp; billing</a>
+  <a href="#D">D. Clinical policy &amp; evidence</a>
+  <a href="#E">E. People &amp; documentation</a>
+  <a href="#F">F. Governance &amp; audit</a>
+  <a href="#causes">Root causes</a>
+  <a href="#matrix">Cause × scenario map</a>
+  <a href="#evidence">Supporting literature</a>
+  <a href="CT_Protocol_Management_Primer.html">← Back to the primer</a>
+</nav>
+
+<main>
+<h1>CT Protocol Drift Scenarios</h1>
+<p class="lede">A taxonomy of the ways a CT protocol and the things that depend on it fall out of step, grouped by which pair of systems drift apart, with consequences and root causes. Companion to the <a href="CT_Protocol_Management_Primer.html">CT Protocol Management primer</a>.</p>
+
+<div class="stats">
+  <a class="stat" href="#A"><div class="n">11</div><div class="l">A. Definition vs scanner</div></a>
+  <a class="stat" href="#B"><div class="n">9</div><div class="l">B. Devices &amp; downstream</div></a>
+  <a class="stat" href="#C"><div class="n">11</div><div class="l">C. Order, scheduling, billing</div></a>
+  <a class="stat" href="#D"><div class="n">6</div><div class="l">D. Clinical policy</div></a>
+  <a class="stat" href="#E"><div class="n">7</div><div class="l">E. People &amp; documents</div></a>
+  <a class="stat" href="#F"><div class="n">5</div><div class="l">F. Governance &amp; audit</div></a>
+</div>
+<p style="color:var(--muted);font-size:14px">49 scenarios in total. <span class="tag">2b</span> marks the scenarios also described in section 2b of the primer.</p>
+
+<!-- ============================================================ -->
+<h2 id="intro">How drift happens</h2>
+<p>Every drift scenario has the same shape. Two things are supposed to match, and an event changes one of them without changing the other.</p>
+<div class="formula">Drift  =  a pair that should match  +  a change event on one side  +  no mechanism that propagates the change
+
+Example:  scan protocol ↔ injector programme  +  "phase delay changed from 60 s to 70 s"  +  injector updated by hand, forgotten
+Result:   poor enhancement → repeat scan → extra dose</div>
+<p>This is why drift is a <b>synchronisation</b> problem, not only a document-control problem. A CT protocol exists in many copies and touches many systems: the protocol binder ("cookbook"), several scanner consoles, the contrast injector, PACS, dose monitoring, the order catalogue, the billing system and staff memory. Each is owned by a different team and changes on its own schedule.</p>
+
+<div class="warn"><b>Status of this list.</b> This is an analytical taxonomy built from how CT workflows and systems operate. It is not a list taken from a single published source. Specific items are supported by the literature summarised in <a href="#evidence">Supporting literature</a>. Cite the taxonomy as your own framework and support individual items with those references.</div>
+
+<div class="filter"><input id="q" type="search" placeholder="Filter scenarios (e.g. injector, billing, paediatric)…" aria-label="Filter scenarios"><span id="count"></span></div>
+
+<!-- ============================================================ -->
+<h2 id="A">A. Protocol definition vs scanner (technical drift)</h2>
+<p>The approved protocol and what is actually configured on the scanners diverge.</p>
+<table class="drift">
+  <tr><th>#</th><th>Pair that drifts</th><th>Scenario</th><th>Consequence</th></tr>
+  <tr><td class="id">A1</td><td class="pair">Cookbook ↔ scanner console</td><td>A technologist edits a console parameter (kV, reference mAs/noise index, pitch, scan range) "temporarily" and never reverts it.</td><td>Scanner runs an unapproved protocol; the binder no longer describes reality.</td></tr>
+  <tr><td class="id">A2</td><td class="pair">Cookbook ↔ scanner console</td><td>The protocol committee approves a change, but nobody applies it on the scanner.</td><td>Approved on paper only; patients still get the old version.</td></tr>
+  <tr><td class="id">A3</td><td class="pair">Scanner ↔ scanner (same model)</td><td>A change is applied on CT1 but not on CT2 or CT3.</td><td>The same exam gives different image quality and dose depending on the room.</td></tr>
+  <tr><td class="id">A4</td><td class="pair">Scanner ↔ scanner (different vendors)</td><td>The change is translated by hand into another vendor's parameters (different dose-modulation and kernel concepts), inaccurately or not at all.</td><td>Image quality and dose not equivalent across the fleet.</td></tr>
+  <tr><td class="id">A5</td><td class="pair">Scanner ↔ software upgrade / service</td><td>A vendor upgrade or service visit resets, renames or reorders protocols, or changes defaults (IR level, dose modulation behaviour).</td><td>Silent drift that nobody requested or noticed.</td></tr>
+  <tr><td class="id">A6</td><td class="pair">Scanner ↔ new hardware</td><td>A new scanner is commissioned with vendor default protocols instead of the department's standards.</td><td>A new room operates outside local standards from day one.</td></tr>
+  <tr><td class="id">A7</td><td class="pair">Scanner ↔ backup</td><td>After a failure, the console is restored from an old protocol backup.</td><td>Old protocol versions return without anyone noticing.</td></tr>
+  <tr><td class="id">A8</td><td class="pair">Protocol ↔ its duplicates</td><td>Copies such as "Abd PV", "Abd PV new" and "Abd PV Dr X" accumulate in the protocol tree.</td><td>Technologists pick the wrong copy; copies diverge over time.</td></tr>
+  <tr><td class="id">A9</td><td class="pair">Protocol ↔ personal variants</td><td>Individual radiologists' preferences are saved as private protocols.</td><td>Ungoverned protocols outside review.</td></tr>
+  <tr><td class="id">A10</td><td class="pair">Adult ↔ paediatric versions</td><td>An adult protocol is updated, but the paediatric size- or weight-based versions are not.</td><td>Inconsistent or excessive paediatric dose.</td></tr>
+  <tr><td class="id">A11</td><td class="pair">Scanner ↔ reconstruction server</td><td>Recon or IR settings stored on a separate recon or post-processing server change independently.</td><td>Images differ even though the acquisition is identical.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="B">B. Protocol vs connected devices and downstream systems</h2>
+<p>The scan protocol changes, but the devices and software that depend on it don't.</p>
+<table class="drift">
+  <tr><th>#</th><th>Pair that drifts</th><th>Scenario</th><th>Consequence</th></tr>
+  <tr><td class="id">B1</td><td class="pair">Scan protocol ↔ contrast injector programme</td><td>Scan delay or phases change, but the injector's volume, rate or saline flush does not.</td><td>Poor enhancement or missed phase, leading to a repeat scan and extra dose and contrast.</td></tr>
+  <tr><td class="id">B2</td><td class="pair">Protocol ↔ bolus-tracking settings</td><td>Trigger threshold (HU) or ROI location changed in the cookbook only.</td><td>Inconsistent contrast timing.</td></tr>
+  <tr><td class="id">B3</td><td class="pair">Protocol ↔ PACS routing rules</td><td>New or renamed series are not added to the routing rules.</td><td>Series missing in PACS or sent to the wrong destination.</td></tr>
+  <tr><td class="id">B4</td><td class="pair">Protocol ↔ PACS hanging protocols</td><td>Series descriptions change; hanging protocols no longer match.</td><td>The radiologist's display layout breaks; reading slows.</td></tr>
+  <tr><td class="id">B5</td><td class="pair">Protocol ↔ 3D lab / AI servers</td><td>AI or 3D tools select inputs by series description or slice thickness, and those changed.</td><td>The AI or 3D tool silently stops running or processes the wrong series.</td></tr>
+  <tr><td class="id">B6</td><td class="pair">Protocol ↔ Dose Check values</td><td>The protocol's expected dose changes, but notification and alert values are not reset.</td><td>Constant false alarms (alarm fatigue), or no alarm when one is needed.</td></tr>
+  <tr><td class="id">B7</td><td class="pair">Protocol ↔ dose-monitoring mapping <span class="tag">2b</span></td><td>A protocol rename breaks how the dose software groups exams.</td><td>Doses compared with the wrong reference level; outliers missed or false alarms.</td></tr>
+  <tr><td class="id">B8</td><td class="pair">Protocol ↔ diagnostic reference levels</td><td>National reference levels (DRLs) are revised, but local expected-dose ranges are not.</td><td>The department benchmarks against outdated targets.</td></tr>
+  <tr><td class="id">B9</td><td class="pair">Protocol ↔ report templates <span class="tag">2b</span></td><td>Structured report templates keyed to the procedure or protocol are not updated.</td><td>Required report elements omitted (e.g. LI-RADS, dose statement).</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="C">C. Protocol vs order, scheduling and billing (administrative drift)</h2>
+<p>The protocol and the RIS/EHR order catalogue, scheduling rules and billing codes diverge.</p>
+<table class="drift">
+  <tr><th>#</th><th>Pair that drifts</th><th>Scenario</th><th>Consequence</th></tr>
+  <tr><td class="id">C1</td><td class="pair">Protocol ↔ order <span class="tag">2b</span></td><td>The radiologist upgrades the protocol (e.g. to renal mass: without and with contrast), but the order (with contrast only, CPT 74177) is not amended.</td><td>Wrong billing code (74177 instead of 74178); the record does not match what was performed.</td></tr>
+  <tr><td class="id">C2</td><td class="pair">Order catalogue ↔ worklist code ↔ protocol <span class="tag">2b</span></td><td>An orderable is renamed or recoded; the mapping to the scanner protocol or Modality Worklist code is not updated.</td><td>Protocol auto-selection fails; technologists pick by memory; wrong-protocol risk rises.</td></tr>
+  <tr><td class="id">C3</td><td class="pair">Retired protocol ↔ live orderable <span class="tag">2b</span></td><td>The protocol is withdrawn, but its catalogue entry or picklist option stays active.</td><td>Orders for an exam that no longer exists; improvisation.</td></tr>
+  <tr><td class="id">C4</td><td class="pair">New protocol ↔ missing orderable or charge <span class="tag">2b</span></td><td>A new protocol is built on the scanner but never added to the catalogue or chargemaster.</td><td>Ordered as free-text "CT other"; can't be scheduled, billed or dose-tracked properly.</td></tr>
+  <tr><td class="id">C5</td><td class="pair">Protocol ↔ patient prep text <span class="tag">2b</span></td><td>Fasting or oral contrast requirements change, but the patient instructions do not.</td><td>Patients arrive unprepared; delays and reschedules.</td></tr>
+  <tr><td class="id">C6</td><td class="pair">Protocol ↔ slot length <span class="tag">2b</span></td><td>The exam became multiphase, but the booking slot length did not change.</td><td>Schedule overruns and backlogs.</td></tr>
+  <tr><td class="id">C7</td><td class="pair">Protocol ↔ room eligibility <span class="tag">2b</span></td><td>A room is still bookable although its scanner lacks the protocol or capability (ECG gating, dual energy).</td><td>Wrong room, then a repeat or substitute protocol.</td></tr>
+  <tr><td class="id">C8</td><td class="pair">Protocol ↔ order-form questions <span class="tag">2b</span></td><td>The protocol now needs weight or eGFR (e.g. weight-based contrast), but the order form doesn't ask.</td><td>Protocolling stalls; contrast dose estimated.</td></tr>
+  <tr><td class="id">C9</td><td class="pair">Protocol ↔ contrast and supply charges <span class="tag">2b</span></td><td>The contrast agent or concentration changed; the chargemaster line was not updated.</td><td>Contrast under-billed or billed with the wrong code.</td></tr>
+  <tr><td class="id">C10</td><td class="pair">Protocolling picklist ↔ console names</td><td>The radiologist's picklist uses different names from the scanner's protocol tree.</td><td>The technologist must interpret; wrong protocol selected.</td></tr>
+  <tr><td class="id">C11</td><td class="pair">Billing mapping ↔ annual code updates</td><td>CPT/HCPCS (USA) or OPS/EBM/GOÄ (Germany) codes change, and the mapping is not updated.</td><td>Claims rejected or miscoded.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="D">D. Protocol vs clinical policy and evidence</h2>
+<p>The protocol stops reflecting current clinical rules or evidence.</p>
+<table class="drift">
+  <tr><th>#</th><th>Pair that drifts</th><th>Scenario</th><th>Consequence</th></tr>
+  <tr><td class="id">D1</td><td class="pair">Protocol ↔ contrast media policy</td><td>eGFR thresholds, premedication rules or metformin guidance change; protocol prep sections do not.</td><td>Inconsistent patient-safety practice.</td></tr>
+  <tr><td class="id">D2</td><td class="pair">Protocol ↔ external guidelines</td><td>Society guidelines change (e.g. lung-screening technique, LI-RADS phase requirements, trauma pathways).</td><td>The protocol becomes clinically outdated.</td></tr>
+  <tr><td class="id">D3</td><td class="pair">Protocol ↔ referral / appropriateness rules</td><td>Clinical decision support recommends exams that no longer match available protocols.</td><td>Inappropriate orders, or orders that must be redirected.</td></tr>
+  <tr><td class="id">D4</td><td class="pair">Clinical protocol ↔ research / trial protocol</td><td>A trial requires fixed parameters, but a routine clinical update changes them.</td><td>Trial data no longer comparable; breaches the trial's requirements.</td></tr>
+  <tr><td class="id">D5</td><td class="pair">Protocol ↔ pregnancy / implant policies</td><td>Safety policy changes are not reflected in protocol instructions.</td><td>Safety gap.</td></tr>
+  <tr><td class="id">D6</td><td class="pair">Protocol ↔ new technology</td><td>Deep-learning reconstruction, photon-counting or dual-energy CT is introduced, but old protocols are not re-optimised.</td><td>Dose-saving potential wasted, or unfamiliar image appearance.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="E">E. Protocol vs people and documentation</h2>
+<p>What staff know, read or do diverges from the current approved protocol.</p>
+<table class="drift">
+  <tr><th>#</th><th>Pair that drifts</th><th>Scenario</th><th>Consequence</th></tr>
+  <tr><td class="id">E1</td><td class="pair">Current version ↔ staff knowledge</td><td>Change emails go unread by night, part-time and agency staff.</td><td>Outdated methods continue.</td></tr>
+  <tr><td class="id">E2</td><td class="pair">Current version ↔ printed copies</td><td>Old printouts, laminated cards and sticky notes remain at the console.</td><td>Staff follow the outdated paper version.</td></tr>
+  <tr><td class="id">E3</td><td class="pair">Cookbook ↔ shared-drive copies</td><td>Several file copies exist, e.g. "Abd_PV_v3_FINAL_2.docx".</td><td>No single source of truth.</td></tr>
+  <tr><td class="id">E4</td><td class="pair">Protocol ↔ training material</td><td>Competency checklists and induction material are not updated.</td><td>New staff learn the old protocol.</td></tr>
+  <tr><td class="id">E5</td><td class="pair">Protocol ↔ referring clinicians' expectations</td><td>Clinicians aren't told that a protocol changed (e.g. no oral contrast any more, different phase).</td><td>They mistrust or misinterpret the images; repeat orders.</td></tr>
+  <tr><td class="id">E6</td><td class="pair">Actual practice ↔ documented deviation</td><td>Technologists routinely adapt (arms down, reduced range) without recording it.</td><td>The record doesn't show what was done; trends invisible.</td></tr>
+  <tr><td class="id">E7</td><td class="pair">Protocol ↔ ownership</td><td>The protocol owner leaves and nobody inherits responsibility.</td><td>Reviews lapse; the protocol slowly becomes outdated.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="F">F. Protocol vs governance and audit records</h2>
+<p>The evidence of control (approvals, version records, reviews) diverges from what was actually done.</p>
+<table class="drift">
+  <tr><th>#</th><th>Pair that drifts</th><th>Scenario</th><th>Consequence</th></tr>
+  <tr><td class="id">F1</td><td class="pair">Approval record ↔ actual parameters</td><td>The sign-off (email, minutes) doesn't specify the exact values approved.</td><td>No proof of what was approved.</td></tr>
+  <tr><td class="id">F2</td><td class="pair">Exam record ↔ protocol version</td><td>The exam doesn't record which protocol version was used.</td><td>You cannot reconstruct what a past patient received (incidents, legal cases, audits).</td></tr>
+  <tr><td class="id">F3</td><td class="pair">Review schedule ↔ actual reviews</td><td>Annual reviews are skipped or only partly done.</td><td>Fails the Joint Commission requirement or a German Ärztliche Stelle audit.</td></tr>
+  <tr><td class="id">F4</td><td class="pair">Written work instructions ↔ scanner</td><td>The documents shown to auditors don't match the scanner configuration.</td><td>Audit finding; non-compliance under StrlSchV § 121, Euratom Art. 58 or IR(ME)R.</td></tr>
+  <tr><td class="id">F5</td><td class="pair">Site ↔ group standard <span class="tag">2b</span></td><td>After a merger, each site keeps its own catalogue, names and parameters for the same exam.</td><td>No enterprise-wide consistency; benchmarking very hard.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="causes">Root causes</h2>
+<p>Almost every scenario above comes from one or more of five root causes. They are a useful analytical framework for a dissertation, because each one suggests a specific software requirement.</p>
+<div class="causes">
+  <div class="cause"><b>R1. Several copies of the truth</b>Binder, files, scanners, injector, catalogue and billing each hold their own copy.<br><small>Requirement: a single master record.</small></div>
+  <div class="cause"><b>R2. No change propagation</b>Changing one copy doesn't update the others or trigger their review.<br><small>Requirement: linked dependencies and automatic review tasks.</small></div>
+  <div class="cause"><b>R3. Different owners and schedules</b>Radiology, physics, IT, finance and the vendor each change their own layer independently.<br><small>Requirement: shared workflow with role-based approvals.</small></div>
+  <div class="cause"><b>R4. Matching by name</b>Systems are linked by free-text names, so a rename breaks the link.<br><small>Requirement: stable identifiers and standard codes (e.g. the LOINC/RSNA Playbook).</small></div>
+  <div class="cause"><b>R5. No version stamping</b>Exams, approvals and documents don't record which version they refer to.<br><small>Requirement: versioning, audit trail, and a version stamp on every exam.</small></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="matrix">Cause × scenario map</h2>
+<p>The main root cause(s) behind each scenario. This mapping is analytical and is meant to help you show which requirement addresses which drift.</p>
+<table>
+  <tr><th>Root cause</th><th>Scenarios mainly driven by it</th></tr>
+  <tr><td class="pair">R1. Several copies of the truth</td><td>A1, A2, A3, A7, A8, A9, A11, B1, B2, E2, E3, F4</td></tr>
+  <tr><td class="pair">R2. No change propagation</td><td>A2, A3, A4, A10, B1, B3, B4, B5, B6, B8, B9, C3, C4, C5, C6, C7, C8, C9, D1, D2, D3, D5, D6, E1, E4, E5</td></tr>
+  <tr><td class="pair">R3. Different owners and schedules</td><td>A5, A6, B3, B4, B5, C2, C9, C11, D4, E7, F3, F5</td></tr>
+  <tr><td class="pair">R4. Matching by name</td><td>A8, B4, B5, B7, C2, C10, F5</td></tr>
+  <tr><td class="pair">R5. No version stamping</td><td>A5, A7, C1, E6, F1, F2, F3, F4</td></tr>
+</table>
+<div class="key"><b>Reading the map.</b> R2 (no change propagation) drives the largest number of scenarios. It is also the gap that binders, PDFs and Word files cannot close however well they are kept. That makes it the strongest single argument for a linked, digital protocol-management system, and a natural focus for your design requirements.</div>
+
+<!-- ============================================================ -->
+<h2 id="evidence">Supporting literature for individual scenarios</h2>
+<table>
+  <tr><th>Scenarios</th><th>Supporting source</th></tr>
+  <tr><td class="pair">A1, A5, A8 (unapproved edits, upgrade changes, protocol proliferation)</td><td>Szczykutowicz TP et al. CT protocol management: simplifying the process by using a master protocol concept. <i>J Appl Clin Med Phys</i> 2015;16(4):228–243. <a href="https://pubmed.ncbi.nlm.nih.gov/26219005/" target="_blank" rel="noopener">PMID 26219005</a>. Also Szczykutowicz TP et al. <i>J Appl Clin Med Phys</i> 2015;16(2):5023. <a href="https://pubmed.ncbi.nlm.nih.gov/26103176/" target="_blank" rel="noopener">PMID 26103176</a></td></tr>
+  <tr><td class="pair">A3, A4, C2, C10, F5 (cross-scanner / cross-site inconsistency, naming)</td><td>Sachs PB et al. CT and MR protocol standardization across a large health system. <i>J Digit Imaging</i> 2017;30(1):11–16. <a href="https://pubmed.ncbi.nlm.nih.gov/27448401/" target="_blank" rel="noopener">PMID 27448401</a></td></tr>
+  <tr><td class="pair">A2, E7, F1, F3 (review team, frequency, documentation)</td><td>Cody DD et al. AAPM MPPG 1.b: CT protocol management and review practice guideline. <i>J Appl Clin Med Phys</i> 2021;22(6):4–10. <a href="https://pubmed.ncbi.nlm.nih.gov/33938120/" target="_blank" rel="noopener">PMID 33938120</a>. Kofler JM et al. CT protocol review and optimization. <i>J Am Coll Radiol</i> 2014;11(3):267–270. <a href="https://pubmed.ncbi.nlm.nih.gov/24589402/" target="_blank" rel="noopener">PMID 24589402</a></td></tr>
+  <tr><td class="pair">B6 (Dose Check values)</td><td>NEMA XR-25 Computed Tomography Dose Check; Joint Commission diagnostic imaging requirements (PC.01.03.01)</td></tr>
+  <tr><td class="pair">B7, B8 (dose monitoring, reference levels)</td><td>Demb J et al. <i>JAMA Intern Med</i> 2017;177(6):810–817. <a href="https://pubmed.ncbi.nlm.nih.gov/28395000/" target="_blank" rel="noopener">PMID 28395000</a>. Smith-Bindman R et al. <i>BMJ</i> 2019;364:k4931. <a href="https://pubmed.ncbi.nlm.nih.gov/30602590/" target="_blank" rel="noopener">PMID 30602590</a>. ICRP Publication 135 (2017)</td></tr>
+  <tr><td class="pair">C2, R4 (standard procedure identifiers)</td><td>LOINC/RSNA Radiology Playbook (Vreeman DJ et al., <i>J Am Med Inform Assoc</i> 2018)</td></tr>
+  <tr><td class="pair">F2, F3, F4 (written protocols, review, audit)</td><td>Directive 2013/59/Euratom Art. 58(a) and (f); StrlSchV 2018 § 121; IR(ME)R 2017 reg. 6; Joint Commission PC.01.03.01 EP 26</td></tr>
+  <tr><td class="pair">C1, C10 (protocolling workload and assignment)</td><td>Kalra A et al. Machine learning for automation of radiology protocols. <i>J Am Coll Radiol</i> 2020;17(9):1149–1158. <a href="https://pubmed.ncbi.nlm.nih.gov/32278847/" target="_blank" rel="noopener">PMID 32278847</a></td></tr>
+</table>
+<p style="color:var(--muted);font-size:14px">The sources above were verified against PubMed and official texts on 2026-12-01 (see the primer's reference section). The mapping of sources to scenarios is an interpretation: read each source to confirm it supports the specific point you cite it for.</p>
+</main>
+</div>
+
+<script>
+  const q = document.getElementById('q'), count = document.getElementById('count');
+  const rows = [...document.querySelectorAll('table.drift tr')].filter(r => r.querySelector('td'));
+  function apply(){
+    const t = q.value.trim().toLowerCase(); let n = 0;
+    rows.forEach(r => { const hit = !t || r.textContent.toLowerCase().includes(t); r.style.display = hit ? '' : 'none'; if (hit) n++; });
+    count.textContent = t ? n + ' of ' + rows.length + ' scenarios match' : rows.length + ' scenarios';
+  }
+  q.addEventListener('input', apply); apply();
+</script>
+</body>
+</html>
